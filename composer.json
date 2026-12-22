@@ -1,0 +1,30 @@
+{
+  "name": "zanhosting/zanwebsocket",
+  "description": "Synchronous RFC 6455 WebSocket client for PHP, for short-lived connections in a single request.",
+  "homepage": "https://zanhosting.com/",
+  "type": "library",
+  "license": "Apache-2.0",
+  "authors": [
+    {
+      "name": "ZanHosting Corporation",
+      "homepage": "https://zanhosting.com/"
+    }
+  ],
+  "require": {
+    "php": ">=8.5",
+    "ext-hash": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "ZanHosting\\ZanWebSocket\\": ""
+    }
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "0.1.x-dev"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
