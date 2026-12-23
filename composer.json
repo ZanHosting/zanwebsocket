@@ -1,6 +1,6 @@
 {
   "name": "zanhosting/zanwebsocket",
-  "description": "Synchronous RFC 6455 WebSocket client for PHP, for short-lived connections in a single request.",
+  "description": "Synchronous RFC 6455 WebSocket client for PHP, for short-lived connections within a single request.",
   "homepage": "https://zanhosting.com/",
   "type": "library",
   "license": "Apache-2.0",

@@ -39,7 +39,7 @@ use function unpack;
 use const CASE_LOWER;
 
 /**
- * A synchronous WebSocket client, for calls that live within one request.
+ * Synchronous WebSocket client intended for calls scoped to a single request.
  */
 final class ZanWebSocket
 {
@@ -142,9 +142,9 @@ final class ZanWebSocket
     }
 
     /**
-     * A moment (microtime(true) seconds) no later read waits past, or null
-     * for none. The connection's own timeout bounds one wait; this bounds
-     * them all together, however many frames a peer sends.
+     * Sets a hard deadline (microtime(true) seconds) for subsequent reads, or
+     * null to clear it. The connection timeout bounds each individual read,
+     * while this bounds all reads combined regardless of peer frame rate.
      */
     public function setDeadline(?float $deadline): void
     {
