@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZanHosting\ZanWebSocket\_dto;
 
+/** @internal */
 final readonly class ZanWebSocketFrame
 {
     public function __construct(
