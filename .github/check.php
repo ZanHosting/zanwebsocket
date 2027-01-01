@@ -8,9 +8,11 @@ declare(strict_types=1);
  *
  *   1. Every class, interface, trait and enum declared in the tree loads
  *      through the autoloader, so its file is where PSR-4 expects it.
- *   2. Every PHP block in a README is valid PHP, and every class it imports
- *      exists.
- *   3. Every PHP block that needs nothing from outside (no live service, no
+ *   2. Every class a file in examples/ imports exists.
+ *   3. Every PHP block in a README is a piece of a file in examples/, line for
+ *      line but for the indentation, or is valid PHP by itself whose imported
+ *      classes exist.
+ *   4. Every other block that needs nothing from outside (no live service, no
  *      placeholder variable the reader fills in) runs and finishes without an
  *      error. The rest are listed as skipped, with the reason.
  *
@@ -95,12 +97,38 @@ foreach ($files as $file) {
 }
 echo "Autoload: $loaded symbols load.\n";
 
-// ---- 2 and 3. README examples ----------------------------------------------
+// ---- 2 to 4. The examples --------------------------------------------------
+
+/** @return list<string> what the code imports and PHP does not find */
+$missingImports = static function (string $code): array {
+    preg_match_all('/^use (?!function |const )([A-Za-z0-9_\\\\]+)(?: as \w+)?;/m', $code, $uses);
+    return array_values(array_filter(
+        $uses[1],
+        static fn(string $symbol): bool => (
+            !class_exists($symbol)
+            && !interface_exists($symbol)
+            && !trait_exists($symbol)
+            && !enum_exists($symbol)
+        ),
+    ));
+};
+
+/** The code's lines without their indentation, so that a piece of a file is found in it. */
+$lines = static fn(string $code): string => "\n" . preg_replace('/^[ \t]+/m', '', trim($code)) . "\n";
+
+$exampleFiles = [];
+foreach (glob($root . '/examples/*.php') ?: [] as $file) {
+    $code = (string)file_get_contents($file);
+    $exampleFiles[] = $lines($code);
+    foreach ($missingImports($code) as $symbol) {
+        $failures[] = 'examples/' . basename($file) . ": imports $symbol, which does not exist";
+    }
+}
 
 /** What a block needs from outside, found by its text. */
 const LIVE_SERVICE = '/\b(ZanCurl|ZanDns|ZanWebSocket|ZanAuthClient|ZanAuthMachineClient|ZanAuthCustomerArea|ZanKmsClient|RedisCache|MemcachedCache)\b|\$_(GET|POST|SERVER|COOKIE|SESSION)\b|ZanHtml2Pdf::(render|fromHtml)|->render\(/';
 
-$counts = ['run' => 0, 'skipped' => 0];
+$counts = ['run' => 0, 'skipped' => 0, 'pieces' => 0];
 $readmes = [$root . '/README.md'];
 sort($readmes);
 foreach ($readmes as $readme) {
@@ -108,6 +136,10 @@ foreach ($readmes as $readme) {
     preg_match_all('/```php\n(.*?)```/s', (string)file_get_contents($readme), $found);
     foreach ($found[1] as $n => $block) {
         $label = "README example " . ($n + 1);
+        if (array_any($exampleFiles, static fn(string $file): bool => str_contains($file, $lines($block)))) {
+            $counts['pieces']++;
+            continue;
+        }
         $code = preg_replace('/^\s*<\?php\s*/', '', trim($block));
         $strict = preg_match('/^declare\(strict_types=1\);\s*/', $code) === 1;
         $code = preg_replace('/^declare\(strict_types=1\);\s*/', '', $code);
@@ -124,16 +156,8 @@ foreach ($readmes as $readme) {
             continue;
         }
 
-        preg_match_all('/^use (?!function |const )([A-Za-z0-9_\\\\]+)(?: as \w+)?;/m', $code, $uses);
-        foreach ($uses[1] as $symbol) {
-            if (
-                !class_exists($symbol)
-                && !interface_exists($symbol)
-                && !trait_exists($symbol)
-                && !enum_exists($symbol)
-            ) {
-                $failures[] = "$label: imports $symbol, which does not exist";
-            }
+        foreach ($missingImports($code) as $symbol) {
+            $failures[] = "$label: imports $symbol, which does not exist";
         }
 
         if (preg_match(LIVE_SERVICE, $code) === 1) {
@@ -166,7 +190,7 @@ foreach ($readmes as $readme) {
         }
     }
 }
-echo "README examples: {$counts['run']} ran, {$counts['skipped']} skipped.\n";
+echo "README examples: {$counts['run']} ran, {$counts['skipped']} skipped, {$counts['pieces']} are in examples/.\n";
 
 if ($failures !== []) {
     echo "\nFAILED:\n - " . implode("\n - ", $failures) . "\n";
